@@ -1,0 +1,107 @@
+============================================================
+  INSTALLATION DU SITE ESGI HUB SUR ALPINE LINUX
+============================================================
+
+------------------------------------------------------------
+1. MISE À JOUR DU SYSTÈME
+------------------------------------------------------------
+apk update && apk upgrade
+
+------------------------------------------------------------
+2. INSTALLER NODE.JS, NPM ET GIT
+------------------------------------------------------------
+apk add nodejs npm git
+
+Vérifier :
+  node -v    (doit afficher v18.x ou supérieur)
+  npm -v
+
+------------------------------------------------------------
+3. INSTALLER LES DÉPENDANCES DE BUILD
+------------------------------------------------------------
+Alpine utilise musl au lieu de glibc, certains paquets
+natifs (comme bcrypt) nécessitent ces outils :
+
+apk add python3 make g++
+
+------------------------------------------------------------
+4. CLONER LE PROJET
+------------------------------------------------------------
+cd /home
+git clone <URL_DU_REPO> esgi-hub
+cd esgi-hub
+
+------------------------------------------------------------
+5. INSTALLER LES DÉPENDANCES
+------------------------------------------------------------
+npm install
+
+------------------------------------------------------------
+6. CONFIGURER L'ENVIRONNEMENT
+------------------------------------------------------------
+Créer le fichier .env à la racine du projet :
+
+  vi .env
+
+Contenu :
+  DATABASE_URL="file:./dev.db"
+  NEXTAUTH_SECRET="CHANGEZ-MOI-EN-PRODUCTION"
+  NEXTAUTH_URL="http://<IP_DE_LA_VM>:3000"
+
+------------------------------------------------------------
+7. INITIALISER LA BASE DE DONNÉES
+------------------------------------------------------------
+npx prisma generate
+npx prisma db push
+node prisma/seed.js
+
+Le seed crée un compte admin :
+  Email :        admin@esgi.fr
+  Mot de passe : admin123
+
+------------------------------------------------------------
+8. CONSTRUIRE L'APPLICATION
+------------------------------------------------------------
+npm run build
+
+------------------------------------------------------------
+9. LANCER L'APPLICATION
+------------------------------------------------------------
+npm run start
+
+Le site sera accessible sur : http://<IP_DE_LA_VM>:3000
+
+------------------------------------------------------------
+10. (OPTIONNEL) LANCER EN ARRIÈRE-PLAN AVEC PM2
+------------------------------------------------------------
+npm install -g pm2
+pm2 start npm --name "esgi-hub" -- start
+pm2 save
+pm2 startup
+
+Cela permet au site de rester actif même après fermeture
+du terminal et de redémarrer automatiquement au reboot.
+
+------------------------------------------------------------
+11. (OPTIONNEL) OUVRIR LE PORT DANS LE PARE-FEU
+------------------------------------------------------------
+Si iptables est actif :
+  iptables -A INPUT -p tcp --dport 3000 -j ACCEPT
+
+============================================================
+  RÉSUMÉ DES COMMANDES
+============================================================
+
+apk update && apk upgrade
+apk add nodejs npm git python3 make g++
+git clone <URL_DU_REPO> esgi-hub
+cd esgi-hub
+npm install
+vi .env
+npx prisma generate
+npx prisma db push
+node prisma/seed.js
+npm run build
+npm run start
+
+============================================================

@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  password      String
+  role          String    @default("STUDENT") // STUDENT, ADMIN, RP
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  newsArticles  News[]    @relation("NewsAuthor")
+  validatedNews News[]    @relation("NewsValidator")
+  loanRequests  LoanRequest[]
+  products      Product[]
+}
+
+model News {
+  id            String    @id @default(cuid())
+  title         String
+  content       String
+  category      String    @default("GENERAL") // GENERAL, EVENT, PROJECT, HIGHLIGHT
+  status        String    @default("PENDING") // PENDING, PUBLISHED, REJECTED
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  authorId      String
+  author        User      @relation("NewsAuthor", fields: [authorId], references: [id])
+  validatedById String?
+  validatedBy   User?     @relation("NewsValidator", fields: [validatedById], references: [id])
+}
+
+model InventoryItem {
+  id            String    @id @default(cuid())
+  name          String
+  description   String?
+  category      String    @default("OTHER") // ELECTRONICS, TOOLS, COMPONENTS, OTHER
+  quantity      Int       @default(0)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  loanRequests  LoanRequest[]
+}
+
+model LoanRequest {
+  id            String    @id @default(cuid())
+  quantity      Int       @default(1)
+  status        String    @default("PENDING") // PENDING, APPROVED, REJECTED, RETURNED
+  reason        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  itemId        String
+  item          InventoryItem @relation(fields: [itemId], references: [id])
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+}
+
+model Product {
+  id            String    @id @default(cuid())
+  title         String
+  description   String
+  price         Float
+  category      String    @default("OTHER") // MANGA, GAMING, TECH, OTHER
+  condition     String    @default("GOOD") // NEW, LIKE_NEW, GOOD, FAIR
+  image         String?
+  status        String    @default("AVAILABLE") // AVAILABLE, SOLD, RESERVED
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sellerId      String
+  seller        User      @relation(fields: [sellerId], references: [id])
+}
